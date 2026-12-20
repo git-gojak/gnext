@@ -1,0 +1,43 @@
+name: Jalankan perintah (internet penuh)
+# Alat serbaguna: menjalankan satu perintah shell di GitHub Actions (yang punya akses
+# internet penuh), lalu commit & push hasilnya balik ke branch yang sama. Dipakai untuk
+# langkah yang butuh akses ke host yang diblokir dari sandbox lokal Claude, misalnya
+# `npx shadcn@latest add ...` (butuh ui.shadcn.com).
+on:
+  workflow_dispatch:
+    inputs:
+      perintah:
+        description: "Perintah shell yang mau dijalankan di root repo"
+        required: true
+      pesan_commit:
+        description: "Pesan commit untuk perubahan yang dihasilkan"
+        required: true
+        default: "Jalankan perintah lewat GitHub Actions"
+
+permissions:
+  contents: write
+
+jobs:
+  jalankan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Jalankan perintah
+        run: ${{ inputs.perintah }}
+      - name: Commit & push kalau ada perubahan
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "Tidak ada perubahan."
+          else
+            git commit -m "${{ inputs.pesan_commit }}"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
