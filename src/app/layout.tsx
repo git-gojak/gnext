@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+
+import { AppShell } from "@/components/layout/app-shell";
+import { skripTema } from "@/lib/theme-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +12,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className="h-full antialiased" suppressHydrationWarning>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: skripTema }} />
+      </head>
+      <body className="min-h-full bg-background text-foreground">
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

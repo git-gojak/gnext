@@ -1,15 +1,10 @@
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import {
   Table,
   TableBody,
@@ -18,109 +13,144 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { PageHeader } from "@/components/layout/page-header";
 
-export default function Home() {
+const statistik = [
+  { label: "Total Komputer", nilai: 182, ket: "12 diarsipkan" },
+  { label: "Total Printer", nilai: 47, ket: "3 diarsipkan" },
+  { label: "Maintenance Bulan Ini", nilai: 23, ket: "Perawatan + Perbaikan" },
+  { label: "Perolehan Tahun Ini", nilai: 15, ket: "Unit baru 2026" },
+] as const;
+
+const jadwalPerawatan = [
+  {
+    perangkat: "PC-ADM-014",
+    jenis: "Komputer",
+    jadwal: "18 Des 2026",
+    status: "Terlambat",
+    variant: "destructive",
+  },
+  {
+    perangkat: "HP LaserJet M404",
+    jenis: "Printer",
+    jadwal: "22 Des 2026",
+    status: "Segera",
+    variant: "warning",
+  },
+  {
+    perangkat: "PC-FIN-003",
+    jenis: "Komputer",
+    jadwal: "29 Des 2026",
+    status: "Segera",
+    variant: "warning",
+  },
+  {
+    perangkat: "PC-HRD-007",
+    jenis: "Komputer",
+    jadwal: "14 Jan 2027",
+    status: "Terjadwal",
+    variant: "success",
+  },
+] as const;
+
+const aktivitasTerbaru = [
+  {
+    nama: "Catat maintenance",
+    ket: "PC-OPS-021 · Perawatan",
+    waktu: "10 menit lalu",
+  },
+  { nama: "Tambah komputer", ket: "PC-MKT-019", waktu: "1 jam lalu" },
+  { nama: "Arsipkan printer", ket: "Canon LBP2900", waktu: "3 jam lalu" },
+  {
+    nama: "Ubah data printer",
+    ket: "HP LaserJet M404",
+    waktu: "Kemarin",
+  },
+] as const;
+
+export default function DasborPage() {
   return (
-    <div className="flex flex-1 flex-col gap-6 bg-background p-6 text-foreground sm:p-10">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          GNext — GoJak TechOps
-        </h1>
-        <p className="text-muted-foreground">
-          Pratinjau komponen dasar (shadcn/ui, tema Biru Teknis)
-        </p>
-      </header>
+    <>
+      <PageHeader
+        title="Dasbor"
+        subtitle="Ringkasan inventaris & maintenance — 21 Des 2026"
+      />
 
-      <div className="grid gap-6 sm:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardDescription>Komputer</CardDescription>
-            <CardTitle className="text-3xl">128</CardTitle>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {statistik.map((s) => (
+          <Card key={s.label} className="gap-2 py-4 sm:py-5">
+            <CardHeader className="px-4 sm:px-5">
+              <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {s.label}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="px-4 sm:px-5">
+              <div className="text-2xl font-bold sm:text-3xl">{s.nilai}</div>
+              <p className="mt-1 text-xs text-muted-foreground">{s.ket}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <Card className="py-5">
+          <CardHeader className="px-5">
+            <CardTitle className="text-sm">Jadwal Perawatan</CardTitle>
           </CardHeader>
-          <CardContent>
-            <Badge variant="success">Aktif</Badge>
+          <CardContent className="px-5">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Perangkat</TableHead>
+                  <TableHead>Jenis</TableHead>
+                  <TableHead>Jadwal</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {jadwalPerawatan.map((j) => (
+                  <TableRow key={j.perangkat}>
+                    <TableCell className="font-medium">
+                      {j.perangkat}
+                    </TableCell>
+                    <TableCell>{j.jenis}</TableCell>
+                    <TableCell>{j.jadwal}</TableCell>
+                    <TableCell>
+                      <Badge variant={j.variant}>{j.status}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Printer</CardDescription>
-            <CardTitle className="text-3xl">34</CardTitle>
+
+        <Card className="py-5">
+          <CardHeader className="px-5">
+            <CardTitle className="text-sm">Aktivitas Terbaru</CardTitle>
           </CardHeader>
-          <CardContent>
-            <Badge variant="warning">3 Perlu Tinta</Badge>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Jadwal Jatuh Tempo</CardDescription>
-            <CardTitle className="text-3xl">7</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge variant="destructive">Perlu Perhatian</Badge>
+          <CardContent className="px-5">
+            <ul className="flex flex-col">
+              {aktivitasTerbaru.map((a, i) => (
+                <li
+                  key={i}
+                  className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-0 last:pb-0"
+                >
+                  <div>
+                    <div className="font-semibold">{a.nama}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {a.ket}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-xs text-muted-foreground">
+                    {a.waktu}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Jadwal Perawatan</CardTitle>
-          <CardDescription>Contoh tabel dan badge status</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Aset</TableHead>
-                <TableHead>Jenis</TableHead>
-                <TableHead>Jadwal</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell>KOM-0012</TableCell>
-                <TableCell>Komputer</TableCell>
-                <TableCell>22 Des 2026</TableCell>
-                <TableCell>
-                  <Badge variant="warning">Jatuh Tempo</Badge>
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>PRN-0045</TableCell>
-                <TableCell>Printer</TableCell>
-                <TableCell>18 Des 2026</TableCell>
-                <TableCell>
-                  <Badge variant="destructive">Terlambat</Badge>
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>KOM-0031</TableCell>
-                <TableCell>Komputer</TableCell>
-                <TableCell>2 Jan 2027</TableCell>
-                <TableCell>
-                  <Badge variant="success">Terjadwal</Badge>
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Separator />
-
-      <Card className="max-w-sm">
-        <CardHeader>
-          <CardTitle>Masuk</CardTitle>
-          <CardDescription>Contoh formulir</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="nama@gojak.test" />
-          </div>
-          <Button>Masuk</Button>
-        </CardContent>
-      </Card>
-    </div>
+    </>
   );
 }
