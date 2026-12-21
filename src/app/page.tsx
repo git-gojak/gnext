@@ -15,78 +15,86 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
 
-const statistik = [
-  { label: "Total Komputer", nilai: 182, ket: "12 diarsipkan" },
-  { label: "Total Printer", nilai: 47, ket: "3 diarsipkan" },
-  { label: "Maintenance Bulan Ini", nilai: 23, ket: "Perawatan + Perbaikan" },
-  { label: "Perolehan Tahun Ini", nilai: 15, ket: "Unit baru 2026" },
-] as const;
+// Halaman ini selalu ambil data terbaru dari database saat diminta,
+// jadi tidak bisa (dan tidak perlu) di-prapaketkan statis di bawah
+// mode Cache Components Next.js 16.
+export const instant = false;
+import {
+  ambilAktivitasTerbaru,
+  ambilJadwalPerawatan,
+  ambilStatistik,
+  type StatusJadwal,
+} from "@/lib/data/dasbor";
 
-const jadwalPerawatan = [
-  {
-    perangkat: "PC-ADM-014",
-    jenis: "Komputer",
-    jadwal: "18 Des 2026",
-    status: "Terlambat",
-    variant: "destructive",
-  },
-  {
-    perangkat: "HP LaserJet M404",
-    jenis: "Printer",
-    jadwal: "22 Des 2026",
-    status: "Segera",
-    variant: "warning",
-  },
-  {
-    perangkat: "PC-FIN-003",
-    jenis: "Komputer",
-    jadwal: "29 Des 2026",
-    status: "Segera",
-    variant: "warning",
-  },
-  {
-    perangkat: "PC-HRD-007",
-    jenis: "Komputer",
-    jadwal: "14 Jan 2027",
-    status: "Terjadwal",
-    variant: "success",
-  },
-] as const;
+const LABEL_STATUS: Record<StatusJadwal, string> = {
+  terlambat: "Terlambat",
+  segera: "Segera",
+  terjadwal: "Terjadwal",
+};
 
-const aktivitasTerbaru = [
-  {
-    nama: "Catat maintenance",
-    ket: "PC-OPS-021 · Perawatan",
-    waktu: "10 menit lalu",
-  },
-  { nama: "Tambah komputer", ket: "PC-MKT-019", waktu: "1 jam lalu" },
-  { nama: "Arsipkan printer", ket: "Canon LBP2900", waktu: "3 jam lalu" },
-  {
-    nama: "Ubah data printer",
-    ket: "HP LaserJet M404",
-    waktu: "Kemarin",
-  },
-] as const;
+const VARIAN_STATUS: Record<
+  StatusJadwal,
+  "destructive" | "warning" | "success"
+> = {
+  terlambat: "destructive",
+  segera: "warning",
+  terjadwal: "success",
+};
 
-export default function DasborPage() {
+const formatTanggalHariIni = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+export default async function DasborPage() {
+  const [statistik, jadwalPerawatan, aktivitasTerbaru] = await Promise.all([
+    ambilStatistik(),
+    ambilJadwalPerawatan(),
+    ambilAktivitasTerbaru(),
+  ]);
+
+  const kartu = [
+    {
+      label: "Total Komputer",
+      nilai: statistik.totalKomputer,
+      ket: `${statistik.komputerArsip} diarsipkan`,
+    },
+    {
+      label: "Total Printer",
+      nilai: statistik.totalPrinter,
+      ket: `${statistik.printerArsip} diarsipkan`,
+    },
+    {
+      label: "Maintenance Bulan Ini",
+      nilai: statistik.maintenanceBulanIni,
+      ket: "Perawatan + Perbaikan",
+    },
+    {
+      label: "Perolehan Tahun Ini",
+      nilai: statistik.perolehanTahunIni,
+      ket: `Unit baru ${new Date().getFullYear()}`,
+    },
+  ];
+
   return (
     <>
       <PageHeader
         title="Dasbor"
-        subtitle="Ringkasan inventaris & maintenance — 21 Des 2026"
+        subtitle={`Ringkasan inventaris & maintenance — ${formatTanggalHariIni.format(new Date())}`}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {statistik.map((s) => (
-          <Card key={s.label} className="gap-2 py-4 sm:py-5">
+        {kartu.map((k) => (
+          <Card key={k.label} className="gap-2 py-4 sm:py-5">
             <CardHeader className="px-4 sm:px-5">
               <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {s.label}
+                {k.label}
               </CardTitle>
             </CardHeader>
             <CardContent className="px-4 sm:px-5">
-              <div className="text-2xl font-bold sm:text-3xl">{s.nilai}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{s.ket}</p>
+              <div className="text-2xl font-bold sm:text-3xl">{k.nilai}</div>
+              <p className="mt-1 text-xs text-muted-foreground">{k.ket}</p>
             </CardContent>
           </Card>
         ))}
@@ -98,30 +106,38 @@ export default function DasborPage() {
             <CardTitle className="text-sm">Jadwal Perawatan</CardTitle>
           </CardHeader>
           <CardContent className="px-5">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Perangkat</TableHead>
-                  <TableHead>Jenis</TableHead>
-                  <TableHead>Jadwal</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jadwalPerawatan.map((j) => (
-                  <TableRow key={j.perangkat}>
-                    <TableCell className="font-medium">
-                      {j.perangkat}
-                    </TableCell>
-                    <TableCell>{j.jenis}</TableCell>
-                    <TableCell>{j.jadwal}</TableCell>
-                    <TableCell>
-                      <Badge variant={j.variant}>{j.status}</Badge>
-                    </TableCell>
+            {jadwalPerawatan.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Belum ada jadwal perawatan.
+              </p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Perangkat</TableHead>
+                    <TableHead>Jenis</TableHead>
+                    <TableHead>Jadwal</TableHead>
+                    <TableHead>Status</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {jadwalPerawatan.map((j) => (
+                    <TableRow key={j.id}>
+                      <TableCell className="font-medium">
+                        {j.perangkat}
+                      </TableCell>
+                      <TableCell>{j.jenis}</TableCell>
+                      <TableCell>{j.jadwal}</TableCell>
+                      <TableCell>
+                        <Badge variant={VARIAN_STATUS[j.status]}>
+                          {LABEL_STATUS[j.status]}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
 
@@ -130,24 +146,30 @@ export default function DasborPage() {
             <CardTitle className="text-sm">Aktivitas Terbaru</CardTitle>
           </CardHeader>
           <CardContent className="px-5">
-            <ul className="flex flex-col">
-              {aktivitasTerbaru.map((a, i) => (
-                <li
-                  key={i}
-                  className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-0 last:pb-0"
-                >
-                  <div>
-                    <div className="font-semibold">{a.nama}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {a.ket}
+            {aktivitasTerbaru.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Belum ada aktivitas.
+              </p>
+            ) : (
+              <ul className="flex flex-col">
+                {aktivitasTerbaru.map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-0 last:pb-0"
+                  >
+                    <div>
+                      <div className="font-semibold">{a.judul}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {a.keterangan}
+                      </div>
                     </div>
-                  </div>
-                  <div className="shrink-0 text-xs text-muted-foreground">
-                    {a.waktu}
-                  </div>
-                </li>
-              ))}
-            </ul>
+                    <div className="shrink-0 text-xs text-muted-foreground">
+                      {a.waktu}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       </div>
