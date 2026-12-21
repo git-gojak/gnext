@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function PageHeader({
@@ -5,7 +7,7 @@ export function PageHeader({
   subtitle,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
 }) {
   return (
     <header className="mb-5 flex items-start justify-between gap-4">
